@@ -78,6 +78,7 @@ Le projet test a été créé vide le 29/10/2026 (#19), aligné sur la prod d'al
 | 7 | `mouvement_de_compte` | `supabase/migrations/202611161145_mouvement_de_compte.sql` | #68 : appliquée sur test puis sur prod le 16/11/2026, version `202611161145` sur les deux bases |
 | 8 | `controle_appartenance` | `supabase/migrations/202611161500_controle_appartenance.sql` | #24 : appliquée sur test puis sur prod le 16/11/2026, version `202611161500` sur les deux bases |
 | 9 | `supprimer_compte_dest_id` | `supabase/migrations/202611171330_supprimer_compte_dest_id.sql` | #86 : appliquée sur test puis sur prod le 17/11/2026, version `202611171330` sur les deux bases |
+| 10 | `solde_initial_au_soir` | `supabase/migrations/202612211045_solde_initial_au_soir.sql` | #126 : appliquée sur test puis sur prod le 21/12/2026, version `202612211045` sur les deux bases |
 
 Le schéma `backup_v1` n'est volontairement pas reproduit sur test.
 
@@ -93,7 +94,8 @@ Requête versionnée : [`supabase/empreinte_public.sql`](empreinte_public.sql). 
 
 | Date | Après | `TOTAL_public` (TEST = PROD) | Objets | Requête |
 |---|---|---|---|---|
-| 17/11/2026 | #86 | `53d9f5ed32fde45ca02c936a5fca8146` | 236 | `empreinte_public.sql` (référence pour les prochaines comparaisons ; relevée par Sylvie et Quentin, seule la famille `schemas` diffère) |
+| 21/12/2026 | #126 | `4a420c3c4a801ea228fa0396cfc59a68` | 236 | `empreinte_public.sql` (référence pour les prochaines comparaisons ; seule la famille `schemas` diffère) |
+| 17/11/2026 | #86 | `53d9f5ed32fde45ca02c936a5fca8146` | 236 | `empreinte_public.sql` (relevée par Sylvie et Quentin, seule la famille `schemas` diffère) |
 | 16/11/2026 | #24 | `afc7d7d14fb4effbe9aef1e34b3aa2c9` | 241 | `empreinte_public.sql` (relevée par Quentin, seule la famille `schemas` diffère) |
 | 03/11/2026 | #5 | `f4838e4be7525645aad5f0b450a43d2b` | 233 | `empreinte_public.sql` |
 | 03/11/2026 | #5 | `f93b32579316a470ebbd3e28b0718402` | 233 | requête de recette de Quentin, non versionnée, non reproductible à l'identique |

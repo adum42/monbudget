@@ -70,9 +70,9 @@ function sessionFactice(){
 // Vue v_soldes_comptes (#5), recalculée à partir des tables comme le fait Postgres (#66) :
 // solde calculé = solde initial + entrées − sorties (plus de mouvement depuis #68 : un virement interne
 // est une sortie + une entrée),
-// transactions datées à partir de date_solde_initial ; dernier relevé, écart à la date du relevé
+// transactions datées après date_solde_initial (solde « au soir du » : jour même exclu) ; dernier relevé, écart à la date du relevé
 // et jours depuis le relevé (« aujourd'hui » = date de l'horloge figée, à Paris).
-// Voir supabase/migrations/202611161145_mouvement_de_compte.sql (vue recréée par #68).
+// Voir supabase/migrations/202612211045_solde_initial_au_soir.sql (dernière version de la vue).
 const AUJOURDHUI=HEURE_FIGEE.toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});   // 2026-11-04
 const joursEntre=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/86400000);
 function vueSoldesComptes(t){
@@ -82,7 +82,7 @@ function vueSoldesComptes(t){
       .sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
     const flux=t.transactions.filter(x=>x.compte_id===c.id)
       .map(x=>({date:x.date,delta:x.type==='entrée'?Number(x.montant):-Number(x.montant)}))
-      .filter(x=>x.date>=debut);
+      .filter(x=>x.date>debut);
     const somme=l=>l.reduce((s,x)=>s+x.delta,0);
     const initial=Number(c.solde_initial);
     const aDate=releve&&releve.date>=debut?initial+somme(flux.filter(x=>x.date<=releve.date)):null;
