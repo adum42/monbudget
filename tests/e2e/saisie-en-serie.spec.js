@@ -4,14 +4,14 @@ const {test,expect,nouvelleOperation}=require('./outils');
 
 const NOUVELLE='#tx-modal-save-new';
 
-// La modale est ouverte et vide, comme après « + Nouvelle opération ».
-async function verifierVide(page){
+// La modale est ouverte et vide, comme après « + Nouvelle opération », sauf la date (gardée, #130).
+async function verifierVide(page,date='2026-11-04'){
   await expect(page.locator('#tx-modal')).toHaveClass(/open/);
   await expect(page.locator('#tx-modal-title')).toHaveText('− Nouvelle sortie');
   await expect(page.locator('#modal-tx-desc')).toHaveValue('');
   await expect(page.locator('#modal-tx-desc')).toBeFocused();
   await expect(page.locator('#modal-tx-amount')).toHaveValue('');
-  await expect(page.locator('#modal-tx-date')).toHaveValue('2026-11-04');
+  await expect(page.locator('#modal-tx-date')).toHaveValue(date);
   await expect(page.locator('#modal-tx-compte')).toHaveValue('k1');
   await expect(page.locator('#modal-tx-cat')).toHaveValue('');
   await expect(page.locator('#modal-tx-note')).toHaveValue('');
@@ -29,13 +29,13 @@ test('trois saisies à la suite : fenêtre vidée à chaque fois, liste et solde
   await app.fill('#modal-tx-note','TEST QA note');
   await app.click('#tc-btn-oui');
   await app.click(NOUVELLE);
-  await verifierVide(app);
+  await verifierVide(app,'2026-11-02');
   await expect(app.locator('#tx-modal-ok')).toHaveText('✓ Entrée enregistrée : TEST QA Prime (150,00 €)');
 
   await app.fill('#modal-tx-desc','TEST QA Pain <b>gras</b>');
   await app.fill('#modal-tx-amount','4.2');
   await app.click(NOUVELLE);
-  await verifierVide(app);
+  await verifierVide(app,'2026-11-02');
   await expect(app.locator('#tx-modal-ok')).toHaveText('✓ Sortie enregistrée : TEST QA Pain <b>gras</b> (4,20 €)');
 
   // La dernière avec le bouton habituel : la fenêtre se ferme.
@@ -47,11 +47,25 @@ test('trois saisies à la suite : fenêtre vidée à chaque fois, liste et solde
   expect(base.ecritures.map(e=>e.methode)).toEqual(['POST','POST','POST']);
   expect(base.ecritures.map(e=>e.corps[0])).toMatchObject([
     {description:'TEST QA Prime',type:'entrée',montant:150,date:'2026-11-02',compte_id:'k2',categorie_id:'c2'},
-    {description:'TEST QA Pain <b>gras</b>',type:'sortie',montant:4.2,date:'2026-11-04',compte_id:'k1',categorie_id:null},
+    {description:'TEST QA Pain <b>gras</b>',type:'sortie',montant:4.2,date:'2026-11-02',compte_id:'k1',categorie_id:null},
     {description:'TEST QA Cinéma',type:'sortie',montant:11.6}]);
   for(const d of ['TEST QA Prime','TEST QA Pain','TEST QA Cinéma']) await expect(app.locator('.tx-item',{hasText:d})).toHaveCount(1);
   await app.getByRole('button',{name:'Comptes',exact:true}).click();
   await expect(app.locator('.compte-card',{hasText:'TEST QA Compte courant'}).locator('.compte-solde-actuel')).toHaveText(/2\s330,00 €/);
+});
+
+test('date gardée sur la série, même changée en route ; « + Nouvelle opération » repart sur la date du jour',async({app})=>{
+  await nouvelleOperation(app);
+  for(const [desc,date] of [['TEST QA A','2026-11-01'],['TEST QA B','2026-11-03']]){
+    await app.fill('#modal-tx-desc',desc);
+    await app.fill('#modal-tx-amount','5');
+    await app.fill('#modal-tx-date',date);
+    await app.click(NOUVELLE);
+    await verifierVide(app,date);
+  }
+  await app.getByRole('button',{name:'Annuler'}).click();
+  await nouvelleOperation(app);
+  await verifierVide(app);
 });
 
 test('le rappel disparaît quand on ferme puis rouvre la fenêtre',async({app})=>{

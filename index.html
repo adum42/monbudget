@@ -1318,7 +1318,7 @@ function lireSaisieTx(){
   };
 }
 // enchainer (#128, bouton « Enregistrer & nouvelle ») : une fois l'opération enregistrée, la modale
-// rouvre vide, sans attendre le rechargement de la liste et des soldes. Création seulement.
+// rouvre vide (sauf la date, gardée, #130), sans attendre le rechargement de la liste et des soldes. Création seulement.
 async function saveTx(enchainer=false){
   if(saveTxEnCours) return;
   const saisie=lireSaisieTx();
@@ -1343,6 +1343,7 @@ async function saveTx(enchainer=false){
   closeTxModal();
   if(enchainer&&enCreation){
     ouvrirModaleTx(null,'nouveau');
+    document.getElementById('modal-tx-date').value=ligne.date;   // même date que la saisie précédente (#130)
     afficherConfirmationTx(messageTxEnregistree(ligne));
   }
   await rechargerApresTx();
