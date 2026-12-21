@@ -290,6 +290,13 @@ main{flex:1;padding:24px;max-width:960px;width:100%;margin:0 auto;}
 #tx-modal.type-entree .montant-signe .signe,#tx-modal.type-entree #modal-tx-amount{color:var(--green);}
 #tx-modal.type-sortie #tx-modal-save{background:var(--red);}
 #tx-modal.type-entree #tx-modal-save{background:var(--green);}
+/* « Enregistrer & nouvelle » (#128) : contour à la couleur du type, le bouton plein reste l'action principale */
+.btn-save-new{padding:9px 14px;background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;}
+.btn-save-new:hover{opacity:.88;}
+.btn-save-new:disabled{opacity:.5;cursor:wait;}
+#tx-modal.type-sortie .btn-save-new{border-color:var(--red);color:var(--red);}
+#tx-modal.type-entree .btn-save-new{border-color:var(--green);color:var(--green);}
+.modal-ok{padding:10px 12px;background:var(--green-soft);border:1px solid var(--green);border-radius:var(--radius-sm);color:var(--green);font-size:13px;line-height:1.4;overflow-wrap:anywhere;}
 .modal-error{padding:10px 12px;background:var(--red-soft);border:1px solid var(--red);border-radius:var(--radius-sm);color:var(--red);font-size:13px;line-height:1.4;}
 /* Mobile (#6) : boutons de type sur une ligne, pied de modale sur deux lignes si besoin */
 @media (max-width:480px){
@@ -369,6 +376,7 @@ main{flex:1;padding:24px;max-width:960px;width:100%;margin:0 auto;}
     </div>
     <div class="modal-body">
       <div class="modal-error" id="tx-modal-error" role="alert" style="display:none"></div>
+      <div class="modal-ok" id="tx-modal-ok" role="status" style="display:none"></div>
       <div class="modal-field" id="tx-type-toggle-row">
         <label>Type</label>
         <div class="type-toggle">
@@ -426,6 +434,7 @@ main{flex:1;padding:24px;max-width:960px;width:100%;margin:0 auto;}
       <button class="btn-danger" id="tx-modal-delete" style="display:none" onclick="askDeleteTx()">Supprimer</button>
       <button class="btn-dup" id="tx-modal-dup" style="display:none" onclick="dupTx()">Dupliquer</button>
       <button class="btn-cancel" onclick="closeTxModal()">Annuler</button>
+      <button class="btn-save-new" id="tx-modal-save-new" onclick="saveTx(true)">Enregistrer &amp; nouvelle</button>
       <button class="btn-confirm" id="tx-modal-save" onclick="saveTx()">Enregistrer la sortie</button>
     </div>
   </div>
@@ -1183,6 +1192,12 @@ function apparenceModaleTx(type,mode){
     enregistrer:entree?'Enregistrer l\'entrée':'Enregistrer la sortie'
   };
 }
+// Rappel affiché dans la fenêtre vide rouverte par « Enregistrer & nouvelle » (#128).
+// À insérer avec textContent, jamais en HTML. ligne : {type, description, montant}.
+function messageTxEnregistree(ligne){
+  const montant=Number(ligne.montant).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  return (ligne.type==='entrée'?'✓ Entrée enregistrée : ':'✓ Sortie enregistrée : ')+ligne.description+' ('+montant+' €)';
+}
 // ══ FIN FONCTIONS PURES MODALE TRANSACTION (#73) ═════
 
 let editingTxId=null;
@@ -1195,12 +1210,22 @@ function optionsComptes(premier){
   return `<option value="">${premier}</option>`+comptes.map(c=>`<option value="${esc(c.id)}">${esc(c.nom)}</option>`).join('');
 }
 function afficherErreurTx(message){
+  effacerConfirmationTx();
   const el=document.getElementById('tx-modal-error');
   el.textContent=message;el.style.display='block';
   el.closest('.modal-body').scrollTop=0;
 }
 function effacerErreurTx(){
   const el=document.getElementById('tx-modal-error');
+  el.textContent='';el.style.display='none';
+}
+// Ligne verte de confirmation en haut de la modale (#128)
+function afficherConfirmationTx(message){
+  const el=document.getElementById('tx-modal-ok');
+  el.textContent=message;el.style.display='block';
+}
+function effacerConfirmationTx(){
+  const el=document.getElementById('tx-modal-ok');
   el.textContent='';el.style.display='none';
 }
 
@@ -1229,8 +1254,10 @@ function ouvrirModaleTx(tx,mode,defaultType){
   setTricount(tx?tx.tricount||'non':'non');
   document.getElementById('modal-tx-epingle').checked=mode==='nouveau'?true:!!(tx&&tx.epingle);
   effacerErreurTx();
+  effacerConfirmationTx();
   resetDeleteConfirm();
   document.getElementById('tx-modal').classList.add('open');
+  document.querySelector('#tx-modal .modal-body').scrollTop=0;
   setTimeout(()=>document.getElementById('modal-tx-desc').focus(),100);
 }
 function closeTxModal(){document.getElementById('tx-modal').classList.remove('open');editingTxId=null;deleteConfirmPending=false;effacerErreurTx();resetDeleteConfirm();}
@@ -1240,6 +1267,7 @@ function resetDeleteConfirm(){
   f.innerHTML=`<button class="btn-danger" id="tx-modal-delete" style="display:none" onclick="askDeleteTx()">Supprimer</button>
     <button class="btn-dup" id="tx-modal-dup" style="display:none" onclick="dupTx()">Dupliquer</button>
     <button class="btn-cancel" onclick="closeTxModal()">Annuler</button>
+    ${editingTxId?'':'<button class="btn-save-new" id="tx-modal-save-new" onclick="saveTx(true)">Enregistrer &amp; nouvelle</button>'}
     <button class="btn-confirm" id="tx-modal-save" onclick="saveTx()">Enregistrer</button>`;
   if(editingTxId){
     document.getElementById('tx-modal-delete').style.display='block';
@@ -1289,7 +1317,9 @@ function lireSaisieTx(){
     note:document.getElementById('modal-tx-note').value.trim()||null
   };
 }
-async function saveTx(){
+// enchainer (#128, bouton « Enregistrer & nouvelle ») : une fois l'opération enregistrée, la modale
+// rouvre vide, sans attendre le rechargement de la liste et des soldes. Création seulement.
+async function saveTx(enchainer=false){
   if(saveTxEnCours) return;
   const saisie=lireSaisieTx();
   // Champ montant illisible (ex. « 12abc ») : le navigateur renvoie une valeur vide
@@ -1298,8 +1328,9 @@ async function saveTx(){
   const erreur=validerSaisieTx(saisie,{compteObligatoire:!txSansCompteAutorise});
   if(erreur){afficherErreurTx(erreur);return;}
   const ligne=construireLigneTx(saisie);
-  const bouton=document.getElementById('tx-modal-save');
-  saveTxEnCours=true;if(bouton)bouton.disabled=true;
+  const enCreation=!editingTxId;
+  const boutons=['tx-modal-save','tx-modal-save-new'].map(id=>document.getElementById(id)).filter(Boolean);
+  saveTxEnCours=true;boutons.forEach(b=>{b.disabled=true;});
   let error=null;
   try{
     const res=editingTxId
@@ -1307,9 +1338,14 @@ async function saveTx(){
       :await sb.from('transactions').insert([{user_id:currentUser.id,...ligne}]);
     error=res.error;
   }catch(e){error=e;}
-  saveTxEnCours=false;if(bouton)bouton.disabled=false;
+  saveTxEnCours=false;boutons.forEach(b=>{b.disabled=false;});
   if(error){console.error('[monbudget] saveTx',error);afficherErreurTx(messageErreurSupabase(error));return;}
-  closeTxModal();await rechargerApresTx();
+  closeTxModal();
+  if(enchainer&&enCreation){
+    ouvrirModaleTx(null,'nouveau');
+    afficherConfirmationTx(messageTxEnregistree(ligne));
+  }
+  await rechargerApresTx();
 }
 // Après une écriture sur une transaction : transactions ET comptes (v_soldes_comptes), sinon les
 // soldes calculés, les voyants et le patrimoine total restent ceux du chargement initial (#66).
