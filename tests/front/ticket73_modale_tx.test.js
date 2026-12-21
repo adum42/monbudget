@@ -9,8 +9,8 @@ const html=fs.readFileSync(fichier,'utf8');
 const debut='// ══ DÉBUT FONCTIONS PURES MODALE TRANSACTION (#73)',fin='// ══ FIN FONCTIONS PURES MODALE TRANSACTION (#73)';
 const d=html.indexOf(debut),f=html.indexOf(fin,d);
 assert.ok(d>0&&f>d,'bloc introuvable dans '+fichier+' : '+debut);
-const {apparenceModaleTx,TYPE_NOUVELLE_TX}=
-  new Function(html.slice(d,f)+';return {apparenceModaleTx,TYPE_NOUVELLE_TX};')();
+const {apparenceModaleTx,TYPE_NOUVELLE_TX,messageTxEnregistree}=
+  new Function(html.slice(d,f)+';return {apparenceModaleTx,TYPE_NOUVELLE_TX,messageTxEnregistree};')();
 
 let ko=0,n=0;
 const cas=(nom,fn)=>{n++;try{fn();console.log('OK  '+nom);}catch(e){ko++;console.log('KO  '+nom+' : '+e.message);}};
@@ -53,6 +53,10 @@ cas('même libellé de bouton en modification',()=>{
   assert.strictEqual(apparenceModaleTx('sortie','edition').enregistrer,'Enregistrer la sortie');
   assert.strictEqual(apparenceModaleTx('entrée','edition').enregistrer,'Enregistrer l\'entrée');
 });
+
+// ── Rappel de « Enregistrer & nouvelle » (#128)
+cas('rappel d\'une sortie',()=>assert.strictEqual(messageTxEnregistree({type:'sortie',description:'Pain',montant:4.2}),'✓ Sortie enregistrée : Pain (4,20 €)'));
+cas('rappel d\'une entrée',()=>assert.strictEqual(messageTxEnregistree({type:'entrée',description:'Prime',montant:150}),'✓ Entrée enregistrée : Prime (150,00 €)'));
 
 // ── Type renvoyé et cas limites
 cas('type normalisé renvoyé',()=>{

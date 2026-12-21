@@ -121,7 +121,9 @@ Champs : type (**− Sortie | + Entrée**, sélecteur toujours visible depuis #7
 - **Validation avant envoi** : description, montant (vide, illisible, ≤ 0, < 0,01 ou ≥ 10^10 refusés), date, compte. Rien n'est envoyé tant qu'une règle échoue.
 - **Erreurs** : toute erreur Supabase est affichée en haut de la modale avec son code (`messageErreurSupabase`), la modale reste ouverte. Les erreurs de suppression, d'épingle et de Tricount sont aussi affichées.
 
-Actions : enregistrer, dupliquer (date du jour), supprimer avec confirmation en 2 temps.
+- **Saisie en série** (#128) : en création et en duplication, « Enregistrer & nouvelle » (`#tx-modal-save-new`, `saveTx(true)`) enregistre puis rouvre une modale vide (Sortie, date du jour, compte par défaut), avec un rappel vert de l'opération enregistrée (`#tx-modal-ok`, `messageTxEnregistree`). Absent en modification.
+
+Actions : enregistrer, enregistrer et enchaîner, dupliquer (date du jour), supprimer avec confirmation en 2 temps.
 Raccourcis : `Échap` ferme les modales, `N` ouvre une nouvelle transaction, toujours sur Sortie (#73). La description reçoit le focus 100 ms après l'ouverture.
 
 Les 4 fenêtres (transaction, catégorie, compte, solde) **ne se ferment plus au clic à l'extérieur** (#71, livré le 16/11, PR #94) : seulement par « Annuler » (« Fermer » pour les soldes), la croix ✕ ou `Échap`.
