@@ -278,7 +278,7 @@ Vue `v_soldes_comptes` (#5, migration `202611031145_vue_soldes_comptes.sql`, en 
 | Colonne | Contenu |
 |---|---|
 | `compte_id`, `user_id`, `nom`, `type`, `solde_initial`, `date_solde_initial` | repris du compte |
-| `solde_calcule` | solde initial + entrées − sorties du compte (`compte_id`), pour les transactions datées à partir de `date_solde_initial` (incluse) ; un virement interne compte donc en sortie sur le compte de départ et en entrée sur le compte d'arrivée. Plus aucune branche `mouvement` ni lecture de `compte_dest_id` depuis #68 |
+| `solde_calcule` | solde initial + entrées − sorties du compte (`compte_id`), pour les transactions datées **après** `date_solde_initial` (jour même exclu : le solde initial est un solde « au soir du », #126) ; un virement interne compte donc en sortie sur le compte de départ et en entrée sur le compte d'arrivée. Plus aucune branche `mouvement` ni lecture de `compte_dest_id` depuis #68 |
 | `dernier_solde_banque`, `date_dernier_solde_banque` | dernière ligne de `soldes` du compte |
 | `solde_calcule_a_date_banque` | solde calculé arrêté à la date du dernier solde banque (incluse) ; `null` si ce relevé est antérieur à `date_solde_initial` |
 | `ecart` | `dernier_solde_banque − solde_calcule_a_date_banque` (même règle du `null`) |
@@ -384,6 +384,7 @@ Mode d'emploi complet (lancer en local, lire un échec, écrire un test) : `test
 | 17/11/2026 | #89 (stabiliser `soldes.spec.js`), #86 (suppression de `compte_dest_id`) et #100 (histogramme de l'épargne, jalon Étape 4) ajoutés au sprint 2 : 20 tickets ; ordre de fin de sprint #78 → #54 → #56 → #89 → #86 → #100 → #10 ; débordement : on sort #100, #89, #56, #54 | décision du chef de projet : le sprint est en avance (13 tickets sur 17 livrés le 17/11 à 11 h 30). #86 appartient au jalon Étape 1 et passe avant #10 ; #100 relève de l'étape 4 et ne bloque pas la validation, mais il est fait avant #10 pour finir tout le développement avant la recette en prod |
 | 17/11/2026 | #86 : les mentions de `compte_dest_id` trouvées au contrôle préalable (commentaire de `index.html` au-dessus de `construireLigneTx`, tests front et e2e qui vérifient son absence) sont laissées en l'état ; la migration est faite sans les toucher, et sans recette sur la preview | décision du chef de projet : hors périmètre et sans effet, le front n'envoie ni ne lit la colonne depuis #69 ; rien de visible côté app |
 | 17/11/2026 | #120 (tests connectés : modifier une opération) ajouté au sprint 2 : 21 tickets ; ordre de fin de sprint #100 → #120 → #10 ; #120 ne bloque pas #10 | décision du chef de projet ; tests seuls, sans migration, suite de la réserve de Quentin sur #86 |
+| 21/12/2026 | Le solde initial est un solde **« au soir du »** : une opération datée du jour même n'est plus ajoutée au solde calculé, seules comptent celles datées **après** (#126, remplace la règle « jour même inclus » de #5) | double comptage constaté par le chef de projet en réinitialisant un compte au 20/12 |
 
 Décisions en attente : voir les tickets labellisés `decision`.
 

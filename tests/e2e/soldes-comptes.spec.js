@@ -112,3 +112,21 @@ test('erreur de chargement des comptes : message sur l\'onglet Comptes, liste de
   await nouvelle(app,'sortie',{desc:'TEST QA Après l\'erreur',montant:'1',compte:'k1'});
   await verifierSoldes(app,2335.80,500);
 });
+
+test('solde initial « au soir du » : les opérations du jour même ne modifient pas le solde saisi, celles du lendemain oui',async({app,base})=>{
+  const tx=(id,date,montant)=>({id,user_id:'x',description:'TEST QA '+id,montant,type:'sortie',date,compte_id:'k1',
+    categorie_id:null,tricount:'non',epingle:false,note:null});
+  base.tables.transactions.push(tx('soir-veille','2026-11-02',10),tx('soir-jour','2026-11-03',25));
+  await onglet(app,'Comptes');
+  await app.locator('.compte-card',{hasText:COURANT}).locator('[data-edit-compte-id]').click();
+  await app.fill('#modal-c-solde-initial','800,00');
+  await app.fill('#modal-c-date-solde-initial','2026-11-03');
+  await app.click('#compte-modal-save');
+  await expect(app.locator('#compte-modal')).not.toHaveClass(/open/);
+  await expect(solde(app,COURANT)).toHaveText(euros(800));
+  // Une opération du lendemain compte normalement
+  await onglet(app,'Transactions');
+  await nouvelle(app,'sortie',{desc:'TEST QA Lendemain',montant:'50',compte:'k1'});
+  await onglet(app,'Comptes');
+  await expect(solde(app,COURANT)).toHaveText(euros(750));
+});

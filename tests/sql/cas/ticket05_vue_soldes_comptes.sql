@@ -119,10 +119,17 @@ select qa.cas('Préparation : sortie de 40 le 30/09 (avant le solde initial) et 
   $q$insert into public.transactions (user_id,description,montant,type,date,compte_id) values
      ('aaaaaaaa-0000-0000-0000-000000000001','#5 avant solde initial',40,'sortie','2026-09-30','e3000000-0000-0000-0000-00000000000a'),
      ('aaaaaaaa-0000-0000-0000-000000000001','#5 jour du solde initial',7,'entrée','2026-10-01','e3000000-0000-0000-0000-00000000000a')$q$);
-select qa.cas('Avant date_solde_initial ignorée, jour même comptée : −250 + 7 = −243', 'authenticated', :A,
+select qa.cas('Avant date_solde_initial et jour même ignorés (solde au soir) : −250', 'authenticated', :A,
   $q$do $x$ declare v numeric; begin
      select solde_calcule into v from public.v_soldes_comptes where compte_id='e3000000-0000-0000-0000-00000000000a';
-     if v is distinct from -243 then raise exception 'solde_calcule = %', v; end if; end $x$ $q$);
+     if v is distinct from -250 then raise exception 'solde_calcule = %', v; end if; end $x$ $q$);
+select qa.cas('Lendemain du solde initial compté : −250 + 3 = −247 (puis opération retirée)', 'authenticated', :A,
+  $q$do $x$ declare v numeric; begin
+     insert into public.transactions (user_id,description,montant,type,date,compte_id) values
+       ('aaaaaaaa-0000-0000-0000-000000000001','#5 lendemain',3,'entrée','2026-10-02','e3000000-0000-0000-0000-00000000000a');
+     select solde_calcule into v from public.v_soldes_comptes where compte_id='e3000000-0000-0000-0000-00000000000a';
+     delete from public.transactions where description='#5 lendemain';
+     if v is distinct from -247 then raise exception 'solde_calcule = %', v; end if; end $x$ $q$);
 select qa.cas('Relevé antérieur au solde initial : calcul à date banque et écart null', 'authenticated', :A,
   $q$do $x$ declare r record; begin
      insert into public.soldes (user_id,compte_id,date,montant) values
@@ -130,12 +137,12 @@ select qa.cas('Relevé antérieur au solde initial : calcul à date banque et é
      select * into r from public.v_soldes_comptes where compte_id='e3000000-0000-0000-0000-00000000000a';
      if r.dernier_solde_banque is distinct from -300 or r.solde_calcule_a_date_banque is not null or r.ecart is not null
        then raise exception 'banque=% a_date=% ecart=%', r.dernier_solde_banque, r.solde_calcule_a_date_banque, r.ecart; end if; end $x$ $q$);
-select qa.cas('Relevé le jour du solde initial : comparé (−250 + 7 = −243, écart 0)', 'authenticated', :A,
+select qa.cas('Relevé le jour du solde initial : comparé au solde du soir (−250, écart 0)', 'authenticated', :A,
   $q$do $x$ declare r record; begin
      insert into public.soldes (user_id,compte_id,date,montant) values
-       ('aaaaaaaa-0000-0000-0000-000000000001','e3000000-0000-0000-0000-00000000000a','2026-10-01',-243);
+       ('aaaaaaaa-0000-0000-0000-000000000001','e3000000-0000-0000-0000-00000000000a','2026-10-01',-250);
      select * into r from public.v_soldes_comptes where compte_id='e3000000-0000-0000-0000-00000000000a';
-     if r.solde_calcule_a_date_banque is distinct from -243 or r.ecart is distinct from 0
+     if r.solde_calcule_a_date_banque is distinct from -250 or r.ecart is distinct from 0
        then raise exception 'a_date=% ecart=%', r.solde_calcule_a_date_banque, r.ecart; end if; end $x$ $q$);
 select qa.cas('Sans date_solde_initial : toutes les transactions comptent (Livret A, 0 + 12 en 2020)', 'authenticated', :A,
   $q$do $x$ declare v numeric; begin
